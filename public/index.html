@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Document Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --primary-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+            --text-main: #f8fafc;
+            --text-secondary: #94a3b8;
+            --success: #10b981;
+            --neutral: #64748b;
+            --negative: #ef4444;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.15), transparent 50%);
+            z-index: 0;
+            animation: pulse-glow 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { transform: scale(1); opacity: 0.5; }
+            100% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .container {
+            background: var(--surface-color);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 1;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .container:hover {
+            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .drop-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 4rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.02);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #8b5cf6;
+            background: rgba(139, 92, 246, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .drop-zone-text {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+            font-family: 'Outfit', sans-serif;
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            display: inline-block;
+            margin-top: 1.5rem;
+        }
+
+        .btn.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loader {
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #8b5cf6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .result-container {
+            display: none;
+            margin-top: 2rem;
+            animation: slideUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .result-title {
+            font-family: 'Outfit', sans-serif;
+            color: #8b5cf6;
+            font-size: 1.2rem;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .tag {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            transition: background 0.3s ease;
+        }
+
+        .tag.name { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        .tag.org { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+        .tag.date { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+        .tag.amount { background: rgba(236, 72, 153, 0.2); color: #f9a8d4; }
+        
+        .sentiment-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .sentiment-badge.Positive { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .sentiment-badge.Neutral { background: rgba(100, 116, 139, 0.2); color: var(--neutral); }
+        .sentiment-badge.Negative { background: rgba(239, 68, 68, 0.2); color: var(--negative); }
+
+        #file-name-display {
+            font-weight: 600;
+            color: #e2e8f0;
+            margin-top: 1rem;
+            display: block;
+        }
+        
+        .raw-json {
+            font-family: monospace;
+            background: rgba(0,0,0,0.4);
+            padding: 1rem;
+            border-radius: 8px;
+            color: #a78bfa;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>AI Document Intelligence</h1>
+        
+        <div class="drop-zone" id="drop-zone">
+            <div class="drop-zone-text">Drag & Drop your PDF, DOCX, or Image here</div>
+            <div style="font-size: 0.9rem; color: var(--text-secondary)">or click to browse</div>
+            <span id="file-name-display"></span>
+            <input type="file" class="file-input" id="file-input" accept=".pdf,.docx,.png,.jpg,.jpeg">
+        </div>
+        
+        <div style="text-align: center;">
+            <button class="btn" id="analyze-btn">Analyze Document</button>
+        </div>
+
+        <div class="loader" id="loader"></div>
+
+        <div class="result-container" id="result">
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    AI Summary
+                </div>
+                <p id="res-summary" style="line-height: 1.6; color: var(--text-main); font-weight: 300;"></p>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Sentiment
+                </div>
+                <span id="res-sentiment" class="sentiment-badge"></span>
+            </div>
+
+            <div class="result-card">
+                <div class="result-title">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    Extracted Entities
+                </div>
+                <div class="tag-container" id="res-entities"></div>
+            </div>
+            
+            <details style="cursor: pointer; color: var(--text-secondary); margin-top: 2rem;">
+                <summary style="font-family: 'Outfit';">View Raw API JSON</summary>
+                <div class="raw-json" id="res-json"></div>
+            </details>
+        </div>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const fileNameDisplay = document.getElementById('file-name-display');
+        const loader = document.getElementById('loader');
+        const resultContainer = document.getElementById('result');
+        
+        let selectedFile = null;
+        let base64String = "";
+
+        // UI Interactions
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFileSelection(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFileSelection(e.target.files[0]);
+        });
+
+        function handleFileSelection(file) {
+            selectedFile = file;
+            fileNameDisplay.textContent = file.name;
+            resultContainer.style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                // Ensure pure base64 without data URI prefix for the backend
+                base64String = event.target.result.split(',')[1];
+                analyzeBtn.classList.add('visible');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile || !base64String) return;
+            
+            // Extract extension
+            const ext = selectedFile.name.split('.').pop().toLowerCase();
+            let fileType = ext;
+            if(ext === "pdf") fileType = "pdf";
+            else if(ext === "docx") fileType = "docx";
+            else fileType = "image";
+
+            // UI updating
+            analyzeBtn.disabled = true;
+            analyzeBtn.textContent = 'Processing...';
+            loader.style.display = 'block';
+            resultContainer.style.display = 'none';
+
+            try {
+                const response = await fetch('/api/document-analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-api-key': 'sk_track2_987654321' // The user's hackathon required API key
+                    },
+                    body: JSON.stringify({
+                        fileName: selectedFile.name,
+                        fileType: fileType,
+                        fileBase64: base64String
+                    })
+                });
+
+                const data = await response.json();
+                
+                if(!response.ok) throw new Error(data.detail || "API Error");
+
+                renderResults(data);
+
+            } catch (error) {
+                alert('Error analyzing document: ' + error.message);
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.textContent = 'Analyze Document';
+                loader.style.display = 'none';
+            }
+        });
+
+        function renderResults(data) {
+            document.getElementById('res-summary').textContent = data.summary;
+            
+            const sentimentEl = document.getElementById('res-sentiment');
+            sentimentEl.textContent = data.sentiment;
+            sentimentEl.className = 'sentiment-badge ' + data.sentiment;
+            
+            const entitiesContainer = document.getElementById('res-entities');
+            entitiesContainer.innerHTML = '';
+            
+            const addTags = (arr, className) => {
+                arr.forEach(item => {
+                    const span = document.createElement('span');
+                    span.className = `tag ${className}`;
+                    span.textContent = item;
+                    entitiesContainer.appendChild(span);
+                });
+            };
+            
+            addTags(data.entities.names || [], 'name');
+            addTags(data.entities.organizations || [], 'org');
+            addTags(data.entities.amounts || [], 'amount');
+            addTags(data.entities.dates || [], 'date');
+
+            if (entitiesContainer.children.length === 0) {
+                entitiesContainer.innerHTML = '<span style="color:var(--text-secondary);font-size:0.9rem;">No key entities found.</span>';
+            }
+
+            document.getElementById('res-json').innerText = JSON.stringify(data, null, 2);
+            resultContainer.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

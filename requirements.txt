@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+celery
+redis
+google-generativeai
+pymupdf
+python-docx
+pillow
+pydantic
+pydantic-settings
+python-dotenv
+python-multipart
+aiofiles
