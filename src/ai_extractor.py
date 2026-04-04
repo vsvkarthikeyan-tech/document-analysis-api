@@ -30,11 +30,13 @@ def analyze_document_content(content_dict: dict) -> dict:
     Analyzes document text or image using Gemini API to extract summary, entities, and sentiment.
     """
     prompt = (
-        "You are an expert AI document analyzer. Please analyze the following document content.\n"
-        "Extract a concise summary of the content.\n"
-        "Extract all relevant entities including names, dates, organizations, and monetary amounts.\n"
-        "If an entity type is not found, return an empty array for that type.\n"
-        "Analyze the sentiment of the document content and classify it strictly as 'Positive', 'Negative', or 'Neutral'.\n\n"
+        "You are an expert AI document analyzer and OCR engine capable of reading printed and handwritten text.\n"
+        "Please analyze the provided document content (which may be an image with handwritten notes, a PDF, or raw text).\n"
+        "1. Perform OCR to read all text carefully, including messy or cursive handwriting.\n"
+        "2. Extract a concise summary of the overall content.\n"
+        "3. Extract all relevant entities including names, dates, organizations, and monetary amounts.\n"
+        "If an entity type is not found, return an empty array for that type. Do your best to interpret handwriting.\n"
+        "4. Analyze the sentiment of the document content and classify it strictly as 'Positive', 'Negative', or 'Neutral'.\n\n"
         "Document Content:\n"
     )
 

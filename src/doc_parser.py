@@ -2,7 +2,7 @@ import base64
 import io
 import fitz  # PyMuPDF
 from docx import Document
-from PIL import Image
+from PIL import Image, ImageOps
 
 def decode_base64(base64_string: str) -> bytes:
     """Decodes a base64 string to bytes."""
@@ -35,6 +35,11 @@ def parse_image(file_bytes: bytes) -> Image.Image:
     """Loads an image from bytes for OCR processing."""
     try:
         image = Image.open(io.BytesIO(file_bytes))
+        # Ensure image is upright (fixes phone orientation)
+        image = ImageOps.exif_transpose(image)
+        # Convert to RGB to ensure no transparency/alpha issues trip up the AI
+        if image.mode != 'RGB':
+            image = image.convert('RGB')
         # Ensure image is in a compatible format mapping if needed
         image.load()
         return image
