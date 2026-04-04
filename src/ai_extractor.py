@@ -47,6 +47,8 @@ def analyze_document_content(content_dict: dict) -> dict:
              contents = [prompt + content_dict["text"]]
         elif "image" in content_dict:
              contents = [prompt, content_dict["image"]]
+        elif "images" in content_dict:
+             contents = [prompt] + content_dict["images"]
         else:
              raise ValueError("No valid content provided for analysis.")
 
