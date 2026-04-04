@@ -12,7 +12,7 @@ api_key = os.environ.get("GEMINI_API_KEY", "")
 client = genai.Client(api_key=api_key)
 
 # We use the fast flash model for text and multi-modal
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-flash-latest"
 
 class Entities(BaseModel):
     names: List[str]
