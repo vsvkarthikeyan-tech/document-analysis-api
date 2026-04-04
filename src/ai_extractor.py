@@ -67,12 +67,13 @@ def analyze_document_content(content_dict: dict) -> dict:
                 )
                 break # Success, break out of retry loop
             except Exception as error:
-                if "429" in str(error) and attempt < max_retries - 1:
-                    print(f"Rate limit exceeded. Retrying in {retry_delay} seconds (Attempt {attempt + 1}/{max_retries})...")
+                error_str = str(error)
+                if ("429" in error_str or "503" in error_str) and attempt < max_retries - 1:
+                    print(f"API overload or rate limit exceeded. Retrying in {retry_delay} seconds (Attempt {attempt + 1}/{max_retries})...")
                     time.sleep(retry_delay)
                     retry_delay *= 2 # Exponential backoff
                 else:
-                    raise error # Re-raise if not 429 or out of retries
+                    raise error # Re-raise if completely failed
 
         result_text = response.text
         # Safety check: ensure response text is parsed as JSON
