@@ -1,16 +1,15 @@
 import os
 import json
-import google.generativeai as genai
+from google import genai
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List
 from dotenv import load_dotenv
 
 load_dotenv()
 
 # Configure Gemini
 api_key = os.environ.get("GEMINI_API_KEY", "")
-print(f"LOADING API KEY: '{api_key}' from .env!")
-genai.configure(api_key=api_key)
+client = genai.Client(api_key=api_key)
 
 # We use the fast flash model for text and multi-modal
 MODEL_NAME = "gemini-2.5-flash"
@@ -30,14 +29,6 @@ def analyze_document_content(content_dict: dict) -> dict:
     """
     Analyzes document text or image using Gemini API to extract summary, entities, and sentiment.
     """
-    model = genai.GenerativeModel(
-        MODEL_NAME,
-        generation_config={
-             "response_mime_type": "application/json",
-             "response_schema": DocumentAnalysis
-        }
-    )
-
     prompt = (
         "You are an expert AI document analyzer. Please analyze the following document content.\n"
         "Extract a concise summary of the content.\n"
@@ -49,12 +40,22 @@ def analyze_document_content(content_dict: dict) -> dict:
 
     try:
         # Determine if we are passing text or a multi-modal image
+        contents = []
         if "text" in content_dict:
-             response = model.generate_content([prompt + content_dict["text"]])
+             contents = [prompt + content_dict["text"]]
         elif "image" in content_dict:
-             response = model.generate_content([prompt, content_dict["image"]])
+             contents = [prompt, content_dict["image"]]
         else:
              raise ValueError("No valid content provided for analysis.")
+
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=contents,
+            config=genai.types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=DocumentAnalysis,
+            ),
+        )
 
         result_text = response.text
         # Safety check: ensure response text is parsed as JSON
