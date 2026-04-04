@@ -16,7 +16,7 @@ app = FastAPI(title="AI Document Processing API")
 API_KEY_SECRET = os.environ.get("API_KEY", "sk_track2_987654321")
 
 # Use a feature flag if we want to bypass celery on systems without redis
-IS_CELERY_ENABLED = os.environ.get("USE_CELERY", "true").lower() == "true"
+IS_CELERY_ENABLED = os.environ.get("USE_CELERY", "false").lower() == "true"
 
 class DocumentRequest(BaseModel):
     fileName: str
