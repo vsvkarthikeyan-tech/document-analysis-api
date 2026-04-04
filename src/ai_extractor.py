@@ -41,6 +41,7 @@ def analyze_document_content(content_dict: dict) -> dict:
     )
 
     try:
+        import time
         # Determine if we are passing text or a multi-modal image
         contents = []
         if "text" in content_dict:
@@ -52,14 +53,26 @@ def analyze_document_content(content_dict: dict) -> dict:
         else:
              raise ValueError("No valid content provided for analysis.")
 
-        response = client.models.generate_content(
-            model=MODEL_NAME,
-            contents=contents,
-            config=genai.types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=DocumentAnalysis,
-            ),
-        )
+        max_retries = 3
+        retry_delay = 8
+        for attempt in range(max_retries):
+            try:
+                response = client.models.generate_content(
+                    model=MODEL_NAME,
+                    contents=contents,
+                    config=genai.types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=DocumentAnalysis,
+                    ),
+                )
+                break # Success, break out of retry loop
+            except Exception as error:
+                if "429" in str(error) and attempt < max_retries - 1:
+                    print(f"Rate limit exceeded. Retrying in {retry_delay} seconds (Attempt {attempt + 1}/{max_retries})...")
+                    time.sleep(retry_delay)
+                    retry_delay *= 2 # Exponential backoff
+                else:
+                    raise error # Re-raise if not 429 or out of retries
 
         result_text = response.text
         # Safety check: ensure response text is parsed as JSON
