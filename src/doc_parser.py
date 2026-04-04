@@ -61,6 +61,17 @@ def process_document(file_base64: str, file_type: str):
     
     if file_type == "pdf":
         text = parse_pdf(raw_bytes)
+        # Smart fallback: If the PDF contains less than 15 characters, it is likely a scanned image
+        # or a handwritten photo saved as a PDF. We must render it as an image for AI OCR.
+        if len(text.strip()) < 15:
+            doc = fitz.open(stream=raw_bytes, filetype="pdf")
+            if len(doc) > 0:
+                # Render the first page of the PDF as a high-quality image
+                pix = doc[0].get_pixmap(matrix=fitz.Matrix(2, 2))
+                img_data = pix.tobytes("png")
+                image = parse_image(img_data)
+                return {"image": image}
+            
         return {"text": text}
     elif file_type == "docx":
         text = parse_docx(raw_bytes)
