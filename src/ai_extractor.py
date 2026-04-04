@@ -66,7 +66,7 @@ def analyze_document_content(content_dict: dict) -> dict:
         print(f"Error during AI extraction: {e}")
         # Return fallback in case of AI failure to maintain robust API behavior
         return dict(
-            summary="Failed to extract summary.",
+            summary=f"Failed to extract summary. Reason: {e}",
             entities=dict(names=[], dates=[], organizations=[], amounts=[]),
             sentiment="Neutral"
         )

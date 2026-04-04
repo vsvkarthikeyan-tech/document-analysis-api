@@ -7,7 +7,7 @@ This project is an intelligent **Document Processing System** that robustly extr
 - **Language/Framework**: Python 3.10+, FastAPI, Uvicorn
 - **Async Queue**: Celery, Redis
 - **Key libraries**: `PyMuPDF` (for robust PDF extraction), `python-docx` (for DOCX parsing), `Pillow` (for Image loading).
-- **LLM/AI models used**: `google-generativeai` (Gemini 1.5 Flash) handles Summarization, Sentiment Analysis, Entity Extraction, and OCR for images.
+- **LLM/AI models used**: `google-genai` (Gemini 2.5 Flash) handles Summarization, Sentiment Analysis, Entity Extraction, and OCR for images.
 
 ## Setup Instructions
 
